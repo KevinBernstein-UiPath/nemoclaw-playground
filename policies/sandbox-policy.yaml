@@ -216,6 +216,7 @@ network_policies:
     binaries:
       - { path: /usr/bin/openclaw }
       - { path: /usr/bin/node }
+      - { path: /usr/bin/curl }
 
   searxng:
     name: searxng
@@ -230,6 +231,7 @@ network_policies:
     binaries:
       - { path: /usr/bin/openclaw }
       - { path: /usr/bin/node }
+      - { path: /usr/bin/curl }
 
   zenquotes:
     name: zenquotes

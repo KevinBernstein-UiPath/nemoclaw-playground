@@ -22,6 +22,7 @@ An openshell sandbox running openclaw as a personal AI assistant, accessible via
 - A Telegram bot token — create one via [@BotFather](https://t.me/BotFather) (`/newbot`)
 - Your Telegram chat ID (see step 2)
 - Ollama running on the host with a model pulled (default: `qwen3.5:9b`)
+  - Ollama must bind to `0.0.0.0`, not `127.0.0.1`; the sandbox reaches it through `host.openshell.internal`. Set `OLLAMA_HOST=0.0.0.0` before starting Ollama.
 
 ## Setup
 
@@ -425,7 +426,7 @@ ssh -F /tmp/os-ssh-${SANDBOX_NAME}.conf openshell-$SANDBOX_NAME \
 First, get the dashboard URL and auth token:
 ```bash
 source .env
-openshell sandbox exec $SANDBOX_NAME openclaw dashboard
+openshell sandbox exec -n $SANDBOX_NAME openclaw dashboard
 ```
 
 This prints the local URL and token. Then forward the port to your host:
@@ -474,6 +475,29 @@ Check the `allowed_ips` in `policies/sandbox-policy.yaml`. The correct host gate
 - macOS Docker Desktop: `192.168.65.254`
 - Linux / native Docker: `172.17.0.1`
 - OpenShell bridge: `172.29.0.254`
+
+The policy allows `host.openshell.internal` to resolve to those internal IPs. Raw-IP URLs such as `http://172.29.0.254:11434/...` are still denied unless you add a separate raw-IP endpoint rule.
+
+If a request to `host.openshell.internal` hangs, compare Docker's current host DNS with the sandbox static HostAlias:
+```bash
+docker run --rm alpine:latest getent hosts host.docker.internal
+
+source .env
+openshell sandbox exec -n $SANDBOX_NAME -- getent hosts host.openshell.internal
+openshell sandbox exec -n $SANDBOX_NAME -- grep host.openshell.internal /etc/hosts
+```
+
+If Docker reports one IP but `/etc/hosts` inside the sandbox maps `host.openshell.internal` to another, the sandbox HostAlias is stale. `openshell policy set` does not rewrite `/etc/hosts`; recreate the sandbox so OpenShell injects the current host gateway alias, then rerun setup.
+
+For Ollama specifically, test from inside the sandbox:
+```bash
+source .env
+openshell sandbox exec -n $SANDBOX_NAME -- curl --connect-timeout 3 --max-time 8 http://host.openshell.internal:11434/api/tags
+```
+If that fails, configure Ollama to bind to `0.0.0.0`:
+```bash
+OLLAMA_HOST=0.0.0.0 ollama serve
+```
 
 **Web search returns no results (but SearXNG logs show a request)**
 Check that `web_search` is not in a deny list in `openclaw.json` inside the sandbox:
