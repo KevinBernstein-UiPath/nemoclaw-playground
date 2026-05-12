@@ -105,10 +105,10 @@ openshell sandbox create \
 
 `configure-openclaw.sh` runs inside the sandbox and does three things:
 1. Sets the Telegram channel config (bot token, allowed chat IDs, dm policy)
-2. Writes the Ollama provider, SearXNG plugin, and enabled plugin entries to `openclaw.json` via Python (required because `openclaw config set` validates the full schema after each write and rejects partial provider objects)
+2. Writes the gateway mode/port, Ollama provider, SearXNG plugin, and enabled plugin entries to `openclaw.json` via Python (required because `openclaw config set` validates the full schema after each write and rejects partial provider objects)
 3. Validates the OpenClaw config
 
-`run-setup.sh` is the host-side wrapper that handles SSH config generation, optional workspace restore, linked local plugin install, configuration, and gateway start.
+`run-setup.sh` is the host-side wrapper that handles SSH config generation, optional workspace backup/restore, linked local plugin install, configuration, and gateway start.
 
 #### Option A — run-setup.sh (recommended, scriptable from host)
 
@@ -119,18 +119,19 @@ bash run-setup.sh [options]
 Options:
 | Flag | Effect |
 |---|---|
-| `--from-backup [timestamp]` | Restore workspace from backup after setup (most recent if no timestamp given) |
+| `--from-backup [timestamp]` | Restore workspace from backup without prompting (most recent if no timestamp given) |
 | `--no-restore` | Skip the backup restore prompt entirely |
 | `--regenerate-ssh` | Auto-confirm SSH config regeneration without prompting |
 
 This script:
 1. Generates an SSH config for the sandbox via `openshell sandbox ssh-config`
-2. Uploads the current `configure-openclaw.sh` from the repo into the sandbox (so you can iterate on it without rebuilding the Docker image)
-3. Prompts to restore a workspace backup if one exists (unless `--no-restore` or `--from-backup` is passed)
-4. Uploads `plugins/zenquotes-random-quote` into the OpenClaw workspace
-5. Installs ZenQuotes with `openclaw plugins install --force -l` so OpenClaw owns the linked local plugin registration
-6. SSHes into the sandbox and runs the config script with all required env vars
-7. Starts the openclaw gateway
+2. Prompts to back up the existing workspace
+3. Uploads the current `configure-openclaw.sh` from the repo into the sandbox (so you can iterate on it without rebuilding the Docker image)
+4. Prompts whether to restore a workspace backup if any exist, then shows a numbered backup list to choose from (unless `--no-restore` or `--from-backup` is passed)
+5. Uploads `plugins/zenquotes-random-quote` into the OpenClaw workspace
+6. Installs ZenQuotes with `openclaw plugins install -l` so OpenClaw owns the linked local plugin registration
+7. SSHes into the sandbox and runs the config script with all required env vars
+8. Starts the openclaw gateway
 
 `openshell sandbox ssh-config` outputs an SSH `Host` block with a `ProxyCommand` that routes traffic through the openshell runtime. The host alias is always `openshell-<sandbox-name>`.
 
@@ -145,6 +146,8 @@ openshell sandbox connect $SANDBOX_NAME
 export TELEGRAM_BOT_TOKEN="<your-token>"
 export ALLOWED_CHAT_IDS="<your-chat-id>"
 export OLLAMA_MODEL="qwen3.5:9b"
+export OLLAMA_CONTEXT_LENGTH="131072"
+export OPENCLAW_GATEWAY_PORT="18789"
 bash /usr/local/bin/configure-openclaw
 ```
 
@@ -156,7 +159,7 @@ This repo includes a minimal local OpenClaw tool plugin at `plugins/zenquotes-ra
 
 `run-setup.sh` uploads the local plugin folder into the sandbox workspace and installs it with OpenClaw's linked local plugin flow:
 ```bash
-openclaw plugins install --force -l /sandbox/.openclaw/workspace/openclaw-plugins/zenquotes-random-quote
+openclaw plugins install -l /sandbox/.openclaw/workspace/openclaw-plugins/zenquotes-random-quote
 ```
 
 The sandbox policy includes a narrow `zenquotes` rule for `GET /api/random`. After setup, verify the plugin from the host with:
@@ -392,7 +395,7 @@ bash scripts/backup-workspace.sh restore --yes
 
 **Restore automatically as part of setup:**
 
-If a backup exists, `run-setup.sh` prompts to restore after configuration. To restore without prompting:
+If backups exist, `run-setup.sh` prompts whether to restore one, then shows a numbered backup list to choose from. To restore the most recent backup without prompting:
 ```bash
 bash run-setup.sh --from-backup
 ```
@@ -421,24 +424,27 @@ ssh -F /tmp/os-ssh-${SANDBOX_NAME}.conf openshell-$SANDBOX_NAME \
   "openclaw config set agents.defaults.model.primary 'ollama/$OLLAMA_MODEL'"
 ```
 
-### Accessing the openclaw dashboard
+### Accessing the OpenClaw dashboard
+
+The dashboard/gateway port defaults to `18789`. To use a different port, set `OPENCLAW_GATEWAY_PORT` in `.env` and rerun `run-setup.sh`; setup writes that value to OpenClaw's `gateway.port` config key.
 
 First, get the dashboard URL and auth token:
 ```bash
 source .env
-openshell sandbox exec -n $SANDBOX_NAME openclaw dashboard
+OPENCLAW_GATEWAY_PORT="${OPENCLAW_GATEWAY_PORT:-18789}"
+openshell sandbox exec -n "$SANDBOX_NAME" openclaw dashboard
 ```
 
-This prints the local URL and token. Then forward the port to your host:
+This prints the local URL and auth token. Then forward the dashboard port to your host:
 ```bash
-openshell forward start 18789 $SANDBOX_NAME -d
+openshell forward start "$OPENCLAW_GATEWAY_PORT" "$SANDBOX_NAME" -d
 ```
 
-Open the URL from the output above in your browser.
+Open the URL from the `openclaw dashboard` output in your browser.
 
 To stop the forward:
 ```bash
-openshell forward stop 18789
+openshell forward stop "$OPENCLAW_GATEWAY_PORT"
 ```
 
 > The `-d` flag runs the forward in the background. `openshell forward list` shows active forwards.

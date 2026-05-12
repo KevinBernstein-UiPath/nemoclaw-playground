@@ -10,7 +10,7 @@
 #   bash /usr/local/bin/configure-openclaw
 #
 # What it does:
-#   Writes openclaw.json in a single Python pass: gateway mode, Telegram channel, Ollama provider, SearXNG plugin, ZenQuotes plugin entry
+#   Writes openclaw.json in a single Python pass: gateway mode/port, Telegram channel, Ollama provider, SearXNG plugin, ZenQuotes plugin entry
 #   (Gateway start is handled separately by run-setup.sh after workspace restore)
 #
 # Environment variables (required):
@@ -21,11 +21,13 @@
 #                           sets both openclaw's contextWindow (conversation budget) and
 #                           num_ctx passed to Ollama (GPU memory allocation). Must match
 #                           what Ollama is configured to support.
+#   OPENCLAW_GATEWAY_PORT — local gateway/dashboard port (default: 18789)
 
 set -euo pipefail
 
 OLLAMA_MODEL="${OLLAMA_MODEL:-qwen3.5:9b}"
 OLLAMA_CONTEXT_LENGTH="${OLLAMA_CONTEXT_LENGTH:-131072}"
+OPENCLAW_GATEWAY_PORT="${OPENCLAW_GATEWAY_PORT:-18789}"
 
 if [[ -z "${TELEGRAM_BOT_TOKEN:-}" ]]; then
   echo "ERROR: TELEGRAM_BOT_TOKEN is not set" >&2
@@ -33,6 +35,10 @@ if [[ -z "${TELEGRAM_BOT_TOKEN:-}" ]]; then
 fi
 if [[ -z "${ALLOWED_CHAT_IDS:-}" ]]; then
   echo "ERROR: ALLOWED_CHAT_IDS is not set" >&2
+  exit 1
+fi
+if ! [[ "$OPENCLAW_GATEWAY_PORT" =~ ^[0-9]+$ ]] || (( 10#$OPENCLAW_GATEWAY_PORT < 1 || 10#$OPENCLAW_GATEWAY_PORT > 65535 )); then
+  echo "ERROR: OPENCLAW_GATEWAY_PORT must be a number between 1 and 65535" >&2
   exit 1
 fi
 
@@ -52,7 +58,9 @@ except FileNotFoundError:
     config = {}
 
 # Run the gateway in local mode (no cloud relay)
-config.setdefault('gateway', {})['mode'] = 'local'
+gateway = config.setdefault('gateway', {})
+gateway['mode'] = 'local'
+gateway['port'] = int(os.environ['OPENCLAW_GATEWAY_PORT'])
 
 # Telegram channel: enable, set bot token, restrict to allowlisted chat IDs
 config.setdefault('channels', {})['telegram'] = {
@@ -91,6 +99,7 @@ print('  Config updated.')
 PYEOF
 
 openclaw config validate
+echo "  Gateway port: $OPENCLAW_GATEWAY_PORT"
 # Append a path reminder to AGENTS.md so the model doesn't prefix write paths
 # with the full workspace directory (which creates a double-nested structure).
 WORKSPACE_DIR="/sandbox/.openclaw/workspace"
