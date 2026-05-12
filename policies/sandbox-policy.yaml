@@ -233,6 +233,36 @@ network_policies:
       - { path: /usr/bin/node }
       - { path: /usr/bin/curl }
 
+  uipath-llm-proxy:
+    name: uipath-llm-proxy
+    endpoints:
+      - host: host.openshell.internal
+        port: 4114
+        access: full
+        allowed_ips:
+          - 192.168.65.254   # Docker Desktop host gateway (macOS)
+          - 172.17.0.1       # Docker bridge gateway (Linux/DGX)
+          - 172.29.0.254     # OpenShell bridge host gateway
+    binaries:
+      - { path: /usr/bin/openclaw }
+      - { path: /usr/bin/node }
+      - { path: /usr/bin/curl }
+
+  uipath-python-tools:
+    name: uipath-python-tools
+    endpoints:
+      - host: host.openshell.internal
+        port: 4115
+        access: full
+        allowed_ips:
+          - 192.168.65.254   # Docker Desktop host gateway (macOS)
+          - 172.17.0.1       # Docker bridge gateway (Linux/DGX)
+          - 172.29.0.254     # OpenShell bridge host gateway
+    binaries:
+      - { path: /usr/bin/openclaw }
+      - { path: /usr/bin/node }
+      - { path: /usr/bin/curl }
+
   zenquotes:
     name: zenquotes
     endpoints:
@@ -254,7 +284,8 @@ network_policies:
       - host: api.telegram.org
         port: 443
         protocol: rest
-        tls: terminate
+        # OpenShell ≥0.0.32: tls termination is automatic; `terminate` is deprecated (use `skip`)
+        tls: skip
         enforcement: enforce
         rules:
           - allow: { method: GET, path: "/**" }

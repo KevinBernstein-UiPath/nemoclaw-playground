@@ -1,0 +1,38 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "NemoClawMaestroBpmnWrapper",
+    "kind": "process",
+    "type": "processOrchestration",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "9335593f-92d4-4709-8640-dd8e08104fb1",
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "NemoClawMaestroBpmnWrapper"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "type": "ProcessOrchestration",
+      "name": "NemoClawMaestroBpmnWrapper",
+      "package": {
+        "key": "4a820b0e-1ae0-434a-b2f4-522da8a1f6d3"
+      },
+      "inputArguments": "{}",
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180
+    },
+    "locks": [],
+    "key": "6d4cc02e-fb91-49dd-bad5-15ffc6fdce61",
+    "files": []
+  }
+}

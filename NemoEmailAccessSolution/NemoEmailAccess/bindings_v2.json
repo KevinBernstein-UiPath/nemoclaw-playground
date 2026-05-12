@@ -1,0 +1,24 @@
+{
+  "version": "2.0",
+  "resources": [
+    {
+      "resource": "Connection",
+      "key": "2e0ad151-46b3-4b0f-8170-6388c949a0bf",
+      "id": "Connection2e0ad151-46b3-4b0f-8170-6388c949a0bf",
+      "value": {
+        "ConnectionId": {
+          "defaultValue": "2e0ad151-46b3-4b0f-8170-6388c949a0bf",
+          "isExpression": false,
+          "displayName": "uipath-microsoft-outlook365 connection"
+        }
+      },
+      "metadata": {
+        "ActivityName": "Search inbox emails",
+        "BindingsVersion": "2.2",
+        "DisplayLabel": "uipath-microsoft-outlook365 connection",
+        "UseConnectionService": "true",
+        "Connector": "uipath-microsoft-outlook365"
+      }
+    }
+  ]
+}

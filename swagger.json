@@ -1,0 +1,615 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "NemoClaw Maestro Query Bridge API",
+    "description": "HTTP API used by UiPath Maestro and Flow to open, inspect, update, and close NemoClaw handoff queries. The bridge runs from scripts/nemoclaw_query_bridge.py, defaults to port 4116, and can be exposed publicly with NEMOCLAW_PUBLIC_BRIDGE_URL.",
+    "version": "0.1.0"
+  },
+  "host": "127.0.0.1:4116",
+  "basePath": "/",
+  "schemes": [
+    "http"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "tags": [
+    {
+      "name": "health",
+      "description": "Runtime health and configuration checks."
+    },
+    {
+      "name": "queries",
+      "description": "NemoClaw query lifecycle operations."
+    }
+  ],
+  "securityDefinitions": {
+    "NemoClawApiKey": {
+      "type": "apiKey",
+      "name": "x-nemoclaw-key",
+      "in": "header",
+      "description": "Optional bridge API key. Required only when NEMOCLAW_BRIDGE_API_KEY is configured."
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Check bridge health",
+        "description": "Returns bridge runtime configuration flags. This endpoint does not require the NemoClaw API key.",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Bridge health and configuration state.",
+            "schema": {
+              "$ref": "#/definitions/HealthResponse"
+            }
+          }
+        }
+      }
+    },
+    "/queries": {
+      "post": {
+        "tags": [
+          "queries"
+        ],
+        "summary": "Open a NemoClaw handoff query",
+        "description": "Creates a durable query record, starts a NemoClaw Telegram handoff in the background, and returns the public query record.",
+        "operationId": "createQuery",
+        "security": [
+          {
+            "NemoClawApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payload",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/QueryCreateRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Created query record.",
+            "schema": {
+              "$ref": "#/definitions/QueryRecord"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid x-nemoclaw-key header.",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "500": {
+            "description": "Bridge or Data Fabric operation failed.",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "/queries/{query_id}": {
+      "get": {
+        "tags": [
+          "queries"
+        ],
+        "summary": "Get a query by query id",
+        "description": "Fetches a public query record by its NemoClaw query id.",
+        "operationId": "getQueryById",
+        "security": [
+          {
+            "NemoClawApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "query_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "NemoClaw query id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query record.",
+            "schema": {
+              "$ref": "#/definitions/QueryRecord"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid x-nemoclaw-key header.",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "404": {
+            "description": "No query found for the supplied query id.",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "/queries/by-correlation/{correlation_id}": {
+      "get": {
+        "tags": [
+          "queries"
+        ],
+        "summary": "Get a query by correlation id",
+        "description": "Fetches a public query record by the upstream Maestro or Flow correlation id.",
+        "operationId": "getQueryByCorrelationId",
+        "security": [
+          {
+            "NemoClawApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "correlation_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Upstream Maestro or Flow correlation id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query record.",
+            "schema": {
+              "$ref": "#/definitions/QueryRecord"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid x-nemoclaw-key header.",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "404": {
+            "description": "No query found for the supplied correlation id.",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "/queries/{query_id}/events": {
+      "post": {
+        "tags": [
+          "queries"
+        ],
+        "summary": "Append a query event",
+        "description": "Records an intermediate progress event, status update, clarifying question, or human guidance note for an active query.",
+        "operationId": "addQueryEvent",
+        "security": [
+          {
+            "NemoClawApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "query_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "NemoClaw query id."
+          },
+          {
+            "name": "event",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/QueryEventRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated query record.",
+            "schema": {
+              "$ref": "#/definitions/QueryRecord"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid x-nemoclaw-key header.",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "404": {
+            "description": "No query found for the supplied query id.",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "500": {
+            "description": "Bridge or Data Fabric operation failed.",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "/queries/{query_id}/close": {
+      "post": {
+        "tags": [
+          "queries"
+        ],
+        "summary": "Close a query",
+        "description": "Marks a query completed, failed, or cancelled. If the query has a callback_url, the bridge posts the final callback payload and records the callback result.",
+        "operationId": "closeQuery",
+        "security": [
+          {
+            "NemoClawApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "query_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "NemoClaw query id."
+          },
+          {
+            "name": "payload",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/QueryCloseRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Closed query, final close payload, and callback result when configured.",
+            "schema": {
+              "$ref": "#/definitions/CloseQueryResponse"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid x-nemoclaw-key header.",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "404": {
+            "description": "No query found for the supplied query id.",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "500": {
+            "description": "Bridge, callback, or Data Fabric operation failed.",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "HealthResponse": {
+      "type": "object",
+      "required": [
+        "ok",
+        "port",
+        "data_fabric_entity_configured",
+        "telegram_chat_configured",
+        "api_key_required"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "description": "True when the bridge process can return health information."
+        },
+        "port": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Bridge port from NEMOCLAW_BRIDGE_PORT, defaulting to 4116."
+        },
+        "public_url": {
+          "type": "string",
+          "description": "Configured NEMOCLAW_PUBLIC_BRIDGE_URL, when set."
+        },
+        "data_fabric_entity_configured": {
+          "type": "boolean",
+          "description": "True when NEMOCLAW_QUERY_ENTITY_ID is configured."
+        },
+        "telegram_chat_configured": {
+          "type": "boolean",
+          "description": "True when NEMOCLAW_TELEGRAM_CHAT_ID is configured."
+        },
+        "api_key_required": {
+          "type": "boolean",
+          "description": "True when NEMOCLAW_BRIDGE_API_KEY is configured."
+        }
+      }
+    },
+    "QueryCreateRequest": {
+      "type": "object",
+      "required": [
+        "query"
+      ],
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Request that NemoClaw should resolve over Telegram."
+        },
+        "case_id": {
+          "type": "string",
+          "description": "Optional upstream case id."
+        },
+        "correlation_id": {
+          "type": "string",
+          "description": "Optional upstream correlation id for later lookup."
+        },
+        "details": {
+          "type": "object",
+          "description": "Optional structured request context. The bridge also accepts a string at runtime."
+        },
+        "callback_url": {
+          "type": "string",
+          "description": "Optional callback endpoint to receive the final close payload."
+        },
+        "telegram_chat_id": {
+          "type": "string",
+          "description": "Optional Telegram chat override. Defaults to NEMOCLAW_TELEGRAM_CHAT_ID."
+        },
+        "result_schema": {
+          "type": "object",
+          "description": "Optional desired structured result shape. The bridge nests this under details before starting the NemoClaw handoff."
+        }
+      },
+      "example": {
+        "query": "Work with me over Telegram to collect the missing renewal context, then close this query with a concise final summary.",
+        "case_id": "CASE-10042",
+        "correlation_id": "maestro-CASE-10042-20260511T234500Z",
+        "details": {
+          "source": "maestro",
+          "request_type": "customer_followup",
+          "required_fields": [
+            "business_outcome",
+            "next_step",
+            "owner",
+            "due_date"
+          ]
+        },
+        "callback_url": "https://example.com/uipath/nemoclaw-callback",
+        "telegram_chat_id": "8408753836",
+        "result_schema": {
+          "summary": "string",
+          "resolution_data": {
+            "business_outcome": "string",
+            "next_step": "string",
+            "owner": "string",
+            "due_date": "string"
+          }
+        }
+      }
+    },
+    "QueryEventRequest": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "Optional current status such as pending_human, in_progress, waiting_on_user, or ready_to_close."
+        },
+        "event_type": {
+          "type": "string",
+          "default": "note",
+          "description": "Short event type such as note, clarifying_question, user_guidance, or agent_update."
+        },
+        "message": {
+          "type": "string",
+          "description": "Human-readable progress note."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Optional structured event payload."
+        }
+      }
+    },
+    "QueryCloseRequest": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "default": "completed",
+          "enum": [
+            "completed",
+            "failed",
+            "cancelled"
+          ],
+          "description": "Final query status."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Concise summary of the completed result."
+        },
+        "answer": {
+          "type": "string",
+          "description": "User-facing final answer or result text."
+        },
+        "resolution_data": {
+          "type": "object",
+          "description": "Structured final result for Maestro. The bridge also accepts arrays or strings at runtime."
+        },
+        "structured_result": {
+          "type": "object",
+          "description": "Alternate structured result payload. The bridge also accepts arrays or strings at runtime."
+        },
+        "transcript_summary": {
+          "type": "string",
+          "description": "Short summary of the Telegram or human interaction."
+        },
+        "confidence": {
+          "type": "string",
+          "description": "Optional confidence label or score."
+        },
+        "error": {
+          "type": "string",
+          "description": "Error text when status is failed or cancelled."
+        },
+        "followups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Remaining suggested follow-up actions, if any."
+        }
+      }
+    },
+    "QueryRecord": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Data Fabric record id."
+        },
+        "query_id": {
+          "type": "string",
+          "description": "NemoClaw query id."
+        },
+        "correlation_id": {
+          "type": "string",
+          "description": "Upstream correlation id."
+        },
+        "case_id": {
+          "type": "string",
+          "description": "Upstream case id."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current query status."
+        },
+        "query": {
+          "type": "string",
+          "description": "Original query text."
+        },
+        "details": {
+          "type": "object",
+          "description": "Parsed details payload when JSON, otherwise the raw stored details value."
+        },
+        "callback_url": {
+          "type": "string",
+          "description": "Configured callback endpoint, if any."
+        },
+        "telegram_chat_id": {
+          "type": "string",
+          "description": "Telegram chat id used for this handoff."
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC start timestamp."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC update timestamp."
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC completion timestamp, when closed."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Final summary, when closed."
+        },
+        "resolution_data": {
+          "type": "object",
+          "description": "Parsed final result data when JSON, otherwise the raw stored resolution value."
+        },
+        "transcript_summary": {
+          "type": "string",
+          "description": "Short summary of the Telegram or human interaction."
+        },
+        "confidence": {
+          "type": "string",
+          "description": "Optional confidence label or score."
+        },
+        "error": {
+          "type": "string",
+          "description": "Error text when status is failed or cancelled."
+        },
+        "last_event": {
+          "type": "object",
+          "description": "Latest recorded event payload."
+        }
+      }
+    },
+    "CloseQueryResponse": {
+      "type": "object",
+      "required": [
+        "query",
+        "result"
+      ],
+      "properties": {
+        "query": {
+          "$ref": "#/definitions/QueryRecord"
+        },
+        "result": {
+          "$ref": "#/definitions/QueryCloseRequest"
+        },
+        "callback": {
+          "$ref": "#/definitions/CallbackResult"
+        }
+      }
+    },
+    "CallbackResult": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "description": "True when the callback POST succeeded."
+        },
+        "status": {
+          "type": "integer",
+          "format": "int32",
+          "description": "HTTP status returned by the callback endpoint."
+        },
+        "body": {
+          "type": "string",
+          "description": "Callback response body, truncated by the bridge."
+        },
+        "error": {
+          "type": "string",
+          "description": "Callback failure message."
+        }
+      }
+    },
+    "ErrorResponse": {
+      "type": "object",
+      "properties": {
+        "detail": {
+          "type": "string",
+          "description": "FastAPI error detail."
+        }
+      }
+    }
+  },
+  "x-nemoclaw-runtime": {
+    "service": "scripts/nemoclaw_query_bridge.py",
+    "defaultPort": 4116,
+    "publicUrlEnvironmentVariable": "NEMOCLAW_PUBLIC_BRIDGE_URL",
+    "apiKeyEnvironmentVariable": "NEMOCLAW_BRIDGE_API_KEY"
+  }
+}

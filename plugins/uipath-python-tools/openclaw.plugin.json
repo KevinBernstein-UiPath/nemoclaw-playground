@@ -1,0 +1,22 @@
+{
+  "id": "uipath-python-tools",
+  "name": "UiPath Python Tools",
+  "description": "Registers OpenClaw tools backed by host-side Python functions.",
+  "version": "0.1.0",
+  "contracts": {
+    "tools": [
+      "zenquotes_random_quote",
+      "uipath_search_emails",
+      "uipath_invoke_email_flow",
+      "uipath_find_calendar_availability",
+      "nemoclaw_get_query",
+      "nemoclaw_update_query",
+      "nemoclaw_close_query"
+    ]
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

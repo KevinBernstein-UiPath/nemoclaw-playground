@@ -1,0 +1,89 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "/content/NemoClawMaestroBpmnWrapper.bpmn#Event_start",
+      "uniqueId": "5438094a-b676-43a7-8955-0d9447e02ffd",
+      "type": "processorchestration",
+      "input": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "case_id": {
+            "type": "string"
+          },
+          "correlation_id": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "callback_url": {
+            "type": "string"
+          },
+          "telegram_chat_id": {
+            "type": "string"
+          },
+          "result_schema": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "api_key": {
+            "type": "string"
+          },
+          "bridge_base_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "correlation_id",
+          "callback_url",
+          "api_key"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "query_response": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "callback_event": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "callback_body": {
+            "type": "string"
+          },
+          "callback_headers": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "correlation_id": {
+            "type": "string"
+          },
+          "case_id": {
+            "type": "string"
+          },
+          "query_id": {
+            "type": "string"
+          }
+        }
+      },
+      "displayName": "Start wrapper"
+    }
+  ]
+}

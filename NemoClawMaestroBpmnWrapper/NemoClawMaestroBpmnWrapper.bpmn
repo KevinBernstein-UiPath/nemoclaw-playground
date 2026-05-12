@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="nemoclaw-maestro-bpmn-wrapper" targetNamespace="http://www.omg.org/spec/BPMN/20100524/MODEL" exporter="Codex">
+  <bpmn:process id="Process_1" name="NemoClaw Maestro BPMN Wrapper" isExecutable="false">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="vQuery" name="query" type="string" elementId="Event_start" default="&quot;NemoClaw query&quot;" />
+        <uipath:input id="vCaseId" name="case_id" type="string" elementId="Event_start" default="&quot;&quot;" />
+        <uipath:input id="vCorrelationId" name="correlation_id" type="string" elementId="Event_start" default="&quot;&quot;" />
+        <uipath:input id="vDetails" name="details" type="jsonSchema" elementId="Event_start"><![CDATA[{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":true}]]></uipath:input>
+        <uipath:input id="vCallbackUrl" name="callback_url" type="string" elementId="Event_start" default="&quot;&quot;" />
+        <uipath:input id="vTelegramChatId" name="telegram_chat_id" type="string" elementId="Event_start" default="&quot;&quot;" />
+        <uipath:input id="vResultSchema" name="result_schema" type="jsonSchema" elementId="Event_start"><![CDATA[{"$schema":"http://json-schema.org/draft-07/schema#","type":["object","null"],"additionalProperties":true}]]></uipath:input>
+        <uipath:input id="vApiKey" name="api_key" type="string" elementId="Event_start" default="&quot;&quot;" />
+        <uipath:input id="vBridgeBaseUrl" name="bridge_base_url" type="string" elementId="Event_start" default="&quot;https://limicoline-lee-unaccommodable.ngrok-free.dev&quot;" />
+
+        <uipath:inputOutput id="query" name="query" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="caseId" name="case_id" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="correlationId" name="correlation_id" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="details" name="details" type="jsonSchema" elementId="Event_start"><![CDATA[{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":true}]]></uipath:inputOutput>
+        <uipath:inputOutput id="callbackUrl" name="callback_url" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="telegramChatId" name="telegram_chat_id" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="resultSchema" name="result_schema" type="jsonSchema" elementId="Event_start"><![CDATA[{"$schema":"http://json-schema.org/draft-07/schema#","type":["object","null"],"additionalProperties":true}]]></uipath:inputOutput>
+        <uipath:inputOutput id="apiKey" name="api_key" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="bridgeBaseUrl" name="bridge_base_url" type="string" elementId="Event_start" />
+
+        <uipath:inputOutput id="queryResponse" name="query_response" type="jsonSchema" elementId="Activity_SubmitQuery"><![CDATA[{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":true}]]></uipath:inputOutput>
+        <uipath:inputOutput id="callbackEvent" name="callback_event" type="jsonSchema" elementId="Activity_WaitForCallback"><![CDATA[{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":true}]]></uipath:inputOutput>
+        <uipath:inputOutput id="outQueryResponse" name="query_response" type="jsonSchema" elementId="Event_end"><![CDATA[{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":true}]]></uipath:inputOutput>
+        <uipath:inputOutput id="outCallbackEvent" name="callback_event" type="jsonSchema" elementId="Event_end"><![CDATA[{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":true}]]></uipath:inputOutput>
+        <uipath:inputOutput id="outCallbackBody" name="callback_body" type="string" elementId="Event_end" />
+        <uipath:inputOutput id="outCallbackHeaders" name="callback_headers" type="string" elementId="Event_end" />
+        <uipath:inputOutput id="outSummary" name="summary" type="string" elementId="Event_end" />
+        <uipath:inputOutput id="outStatus" name="status" type="string" elementId="Event_end" />
+        <uipath:inputOutput id="outFinalCorrelationId" name="correlation_id" type="string" elementId="Event_end" />
+        <uipath:inputOutput id="outFinalCaseId" name="case_id" type="string" elementId="Event_end" />
+        <uipath:inputOutput id="outFinalQueryId" name="query_id" type="string" elementId="Event_end" />
+
+        <uipath:bindings version="v1">
+          <uipath:binding id="bHttpImplicitConnection" name="uipath-uipath-http connection" type="string" default="ImplicitConnection" resource="Connection" resourceKey="ImplicitConnection" propertyAttribute="ConnectionId" />
+          <uipath:binding id="bHttpFolderKey" name="FolderKey" type="string" default="" resource="Connection" resourceKey="ImplicitConnection" propertyAttribute="folderKey" />
+          <uipath:binding id="bWebhookConnection" name="ConnectionId" type="string" default="4d7f7241-e0dd-4a3b-91cb-771926f7acd2" resource="Connection" resourceSubType="uipath-http-webhook" resourceKey="4d7f7241-e0dd-4a3b-91cb-771926f7acd2" propertyAttribute="ConnectionId" />
+        </uipath:bindings>
+      </uipath:variables>
+      <uipath:migrationVersion version="8" />
+    </bpmn:extensionElements>
+
+    <bpmn:startEvent id="Event_start" name="Start wrapper">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="5438094a-b676-43a7-8955-0d9447e02ffd" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="query" type="string" source="=vars.vQuery" var="query" />
+          <uipath:output name="case_id" type="string" source="=vars.vCaseId" var="caseId" />
+          <uipath:output name="correlation_id" type="string" source="=vars.vCorrelationId" var="correlationId" />
+          <uipath:output name="details" type="jsonSchema" source="=vars.vDetails" var="details" />
+          <uipath:output name="callback_url" type="string" source="=vars.vCallbackUrl" var="callbackUrl" />
+          <uipath:output name="telegram_chat_id" type="string" source="=vars.vTelegramChatId" var="telegramChatId" />
+          <uipath:output name="result_schema" type="jsonSchema" source="=vars.vResultSchema" var="resultSchema" />
+          <uipath:output name="api_key" type="string" source="=vars.vApiKey" var="apiKey" />
+          <uipath:output name="bridge_base_url" type="string" source="=vars.vBridgeBaseUrl" var="bridgeBaseUrl" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>edge_start_submit</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:sendTask id="Activity_SubmitQuery" name="Submit NemoClaw query">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="connectorKey" type="string" value="uipath-uipath-http" />
+            <uipath:input name="connection" type="string" value="ImplicitConnection" />
+            <uipath:input name="resourceKey" type="string" />
+            <uipath:input name="folderKey" type="string" />
+            <uipath:input name="method" type="string" value="POST" />
+            <uipath:input name="path" type="string" value="/http-request" />
+            <uipath:input name="objectName" type="string" value="http-request" />
+            <uipath:input name="metadata" type="json"><![CDATA[{"activityPropertyConfiguration":{"configuration":"=jsonString:{\"essentialConfiguration\":{\"connectorVersion\":\"1.4.50\",\"executionType\":null,\"customFieldsRequestDetails\":null,\"instanceParameters\":{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\"},\"objectName\":\"http-request\",\"operation\":\"create\",\"packageVersion\":\"1.0.0\",\"httpMethod\":\"POST\",\"path\":\"/http-request\",\"unifiedTypesCompatible\":true,\"savedJitInputFieldId\":\"in_http-request\"}}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","errorState":{"issues":[]}},"telemetryData":{"connectorKey":"uipath-uipath-http","connectorName":"HTTP","operationType":"create","objectName":"http-request","objectDisplayName":"HTTP Request","primaryKeyName":""}}]]></uipath:input>
+          </uipath:context>
+          <uipath:input name="pathParameters" type="json" target="pathParameters" />
+          <uipath:input name="queryParameters" type="json" target="queryParameters" />
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"authentication":"manual","method":"POST","url":"=js:vars.bridgeBaseUrl + '/queries'","headers":{"content-type":"application/json","x-nemoclaw-key":"=js:vars.apiKey || \"\""},"body":"=js:({query:vars.query || 'NemoClaw query',case_id:vars.caseId || '',correlation_id:vars.correlationId || '',details:vars.details || {},callback_url:vars.callbackUrl || '',telegram_chat_id:vars.telegramChatId || '',result_schema:vars.resultSchema || null})"}]]></uipath:input>
+          <uipath:output name="response" type="json" source="=response" var="queryResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>edge_start_submit</bpmn:incoming>
+      <bpmn:outgoing>edge_submit_wait</bpmn:outgoing>
+    </bpmn:sendTask>
+
+    <bpmn:receiveTask id="Activity_WaitForCallback" name="Wait for NemoClaw callback">
+      <bpmn:extensionElements>
+        <uipath:event version="v1">
+          <uipath:type value="Intsvc.WaitForEvent" version="v2" />
+          <uipath:context>
+            <uipath:input name="connectorKey" type="string" value="uipath-http-webhook" />
+            <uipath:input name="connection" type="string" value="4d7f7241-e0dd-4a3b-91cb-771926f7acd2" />
+            <uipath:input name="resourceKey" type="string" value="4d7f7241-e0dd-4a3b-91cb-771926f7acd2" />
+            <uipath:input name="folderKey" type="string" value="b2eb736d-50f9-4994-b401-1b1ad6083fae" />
+            <uipath:input name="operation" type="string" value="GENERIC" />
+            <uipath:input name="objectName" type="string" value="HTTP_WEBHOOK" />
+            <uipath:input name="method" type="string" value="EVENT" />
+            <uipath:input name="path" type="string" value="/HTTP_WEBHOOK" />
+            <uipath:input name="_label" type="string" value="NemoClaw callback" />
+            <uipath:input name="metadata" type="json"><![CDATA[{"activityMetadata":{"activity":{"displayName":"NemoClaw callback","description":"Wait for the NemoClaw bridge to post the async callback.","isEnabled":true}},"telemetryData":{"connectorKey":"uipath-http-webhook","connectorName":"HTTP Webhook","operationType":"event","objectName":"HTTP_WEBHOOK","objectDisplayName":"HTTP Webhook","primaryKeyName":""},"inputMetadata":{},"activityPropertyConfiguration":{"uiPathActivityTypeId":"773cab30-51dc-3eb4-b19d-720dfa151cc9","errorState":{"issues":[]}}}]]></uipath:input>
+          </uipath:context>
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"filters":{"expression":"=js:'contains(request_body, ' + String.fromCharCode(39) + vars.correlationId + String.fromCharCode(39) + ')'"},"queryParams":{"correlation_id":"=vars.correlationId","case_id":"=vars.caseId","query_id":"=js:vars.queryResponse?.body?.query_id || ''"}}]]></uipath:input>
+          <uipath:output name="response" type="jsonSchema" source="=response" var="callbackEvent" target="=response" />
+        </uipath:event>
+      </bpmn:extensionElements>
+      <bpmn:incoming>edge_submit_wait</bpmn:incoming>
+      <bpmn:outgoing>edge_wait_end</bpmn:outgoing>
+    </bpmn:receiveTask>
+
+    <bpmn:endEvent id="Event_end" name="Return result">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="query_response" type="jsonSchema" source="=vars.queryResponse" var="outQueryResponse" />
+          <uipath:output name="callback_event" type="jsonSchema" source="=vars.callbackEvent" var="outCallbackEvent" />
+          <uipath:output name="callback_body" type="string" source="=js:(vars.callbackEvent &amp;&amp; (vars.callbackEvent.request_body || (vars.callbackEvent.body ? JSON.stringify(vars.callbackEvent.body) : ''))) || ''" var="outCallbackBody" />
+          <uipath:output name="callback_headers" type="string" source="=js:(vars.callbackEvent &amp;&amp; (vars.callbackEvent.request_headers || (vars.callbackEvent.headers ? JSON.stringify(vars.callbackEvent.headers) : ''))) || ''" var="outCallbackHeaders" />
+          <uipath:output name="summary" type="string" source="=js:(function(){var e=vars.callbackEvent||{};var b=e.body||e.request_body||{};if(typeof b==='string'){try{b=JSON.parse(b);}catch(_){b={};}}var r=b.result||b.resolution_data||b.resolutionData||{};return b.summary||r.summary||'';})()" var="outSummary" />
+          <uipath:output name="status" type="string" source="=js:(function(){var e=vars.callbackEvent||{};var b=e.body||e.request_body||{};if(typeof b==='string'){try{b=JSON.parse(b);}catch(_){b={};}}return b.status||'completed';})()" var="outStatus" />
+          <uipath:output name="correlation_id" type="string" source="=js:(function(){var e=vars.callbackEvent||{};var b=e.body||e.request_body||{};if(typeof b==='string'){try{b=JSON.parse(b);}catch(_){b={};}}var r=b.result||b.resolution_data||b.resolutionData||{};return b.correlation_id||b.correlationId||r.correlation_id||r.correlationId||vars.correlationId||'';})()" var="outFinalCorrelationId" />
+          <uipath:output name="case_id" type="string" source="=js:(function(){var e=vars.callbackEvent||{};var b=e.body||e.request_body||{};if(typeof b==='string'){try{b=JSON.parse(b);}catch(_){b={};}}var r=b.result||b.resolution_data||b.resolutionData||{};return b.case_id||b.caseId||r.case_id||r.caseId||vars.caseId||'';})()" var="outFinalCaseId" />
+          <uipath:output name="query_id" type="string" source="=js:(function(){var e=vars.callbackEvent||{};var b=e.body||e.request_body||{};if(typeof b==='string'){try{b=JSON.parse(b);}catch(_){b={};}}var r=b.result||b.resolution_data||b.resolutionData||{};return b.query_id||b.queryId||r.query_id||r.queryId||'';})()" var="outFinalQueryId" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>edge_wait_end</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="edge_start_submit" sourceRef="Event_start" targetRef="Activity_SubmitQuery" />
+    <bpmn:sequenceFlow id="edge_submit_wait" sourceRef="Activity_SubmitQuery" targetRef="Activity_WaitForCallback" />
+    <bpmn:sequenceFlow id="edge_wait_end" sourceRef="Activity_WaitForCallback" targetRef="Event_end" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start">
+        <dc:Bounds x="100" y="220" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Activity_SubmitQuery" bpmnElement="Activity_SubmitQuery">
+        <dc:Bounds x="210" y="198" width="180" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Activity_WaitForCallback" bpmnElement="Activity_WaitForCallback">
+        <dc:Bounds x="470" y="198" width="200" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_end" bpmnElement="Event_end">
+        <dc:Bounds x="750" y="220" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_start_submit" bpmnElement="edge_start_submit">
+        <di:waypoint x="136" y="238" />
+        <di:waypoint x="210" y="238" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_submit_wait" bpmnElement="edge_submit_wait">
+        <di:waypoint x="390" y="238" />
+        <di:waypoint x="470" y="238" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_wait_end" bpmnElement="edge_wait_end">
+        <di:waypoint x="670" y="238" />
+        <di:waypoint x="750" y="238" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

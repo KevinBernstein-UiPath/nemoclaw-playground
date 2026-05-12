@@ -1,0 +1,12 @@
+{
+    "DocVersion": "1.0.0",
+    "StudioMinVersion": "2025.10.0",
+    "SolutionId": "768cb223-4ea9-4ac9-b0de-08deaf5d898b",
+    "Projects": [
+        {
+            "Type": "Flow",
+            "ProjectRelativePath": "NemoEmailAccess/project.uiproj",
+            "Id": "c5b65fc4-d0aa-44cf-a064-c3a71e290cc0"
+        }
+    ]
+}

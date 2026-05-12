@@ -1,0 +1,43 @@
+{
+  "version": "2.0",
+  "resources": [
+    {
+      "resource": "Connection",
+      "key": "ImplicitConnection",
+      "id": "ConnectionImplicitConnection",
+      "value": {
+        "ConnectionId": {
+          "defaultValue": "ImplicitConnection",
+          "isExpression": false,
+          "displayName": "uipath-uipath-http connection"
+        }
+      },
+      "metadata": {
+        "ActivityName": "Submit NemoClaw query",
+        "BindingsVersion": "2.2",
+        "DisplayLabel": "uipath-uipath-http connection",
+        "UseConnectionService": "true",
+        "Connector": "uipath-uipath-http"
+      }
+    },
+    {
+      "resource": "Connection",
+      "key": "4d7f7241-e0dd-4a3b-91cb-771926f7acd2",
+      "id": "Connection4d7f7241e0dd4a3b91cb771926f7acd2",
+      "value": {
+        "ConnectionId": {
+          "defaultValue": "4d7f7241-e0dd-4a3b-91cb-771926f7acd2",
+          "isExpression": false,
+          "displayName": "NemoClawMaestroWrapper"
+        }
+      },
+      "metadata": {
+        "ActivityName": "Wait for NemoClaw callback",
+        "BindingsVersion": "2.2",
+        "DisplayLabel": "NemoClawMaestroWrapper",
+        "UseConnectionService": "true",
+        "Connector": "uipath-http-webhook"
+      }
+    }
+  ]
+}

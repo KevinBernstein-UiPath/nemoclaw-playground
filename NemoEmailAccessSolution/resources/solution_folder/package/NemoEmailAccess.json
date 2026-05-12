@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "NemoEmailAccess",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "c5b65fc4-d0aa-44cf-a064-c3a71e290cc0",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "NemoEmailAccess"
+    },
+    "locks": [],
+    "key": "6a456748-48ac-4466-80f4-7ce21cc4d131",
+    "files": []
+  }
+}

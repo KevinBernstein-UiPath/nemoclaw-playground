@@ -1,9 +1,9 @@
 {
-  "name": "@local/openclaw-zenquotes-random-quote",
+  "name": "@local/openclaw-uipath-python-tools",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "OpenClaw tool plugin that fetches a random quote from ZenQuotes.",
+  "description": "OpenClaw plugin wrapper for host-side Python tools using the UiPath SDK.",
   "openclaw": {
     "extensions": ["./index.ts"],
     "compat": {

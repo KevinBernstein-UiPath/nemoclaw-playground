@@ -1,0 +1,12 @@
+{
+    "DocVersion": "1.0.0",
+    "StudioMinVersion": "2025.10.0",
+    "SolutionId": "bbd45afe-f2a3-4999-f9f6-08deaf5c7391",
+    "Projects": [
+        {
+            "Type": "ProcessOrchestration",
+            "ProjectRelativePath": "NemoClawMaestroBpmnWrapper/project.uiproj",
+            "Id": "9335593f-92d4-4709-8640-dd8e08104fb1"
+        }
+    ]
+}

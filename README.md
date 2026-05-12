@@ -105,10 +105,10 @@ openshell sandbox create \
 
 `configure-openclaw.sh` runs inside the sandbox and does three things:
 1. Sets the Telegram channel config (bot token, allowed chat IDs, dm policy)
-2. Writes the Ollama provider, SearXNG plugin, and enabled plugin entries to `openclaw.json` via Python (required because `openclaw config set` validates the full schema after each write and rejects partial provider objects)
+2. Writes the selected model provider (`MODEL_PROVIDER=ollama` or `MODEL_PROVIDER=uipath`), SearXNG plugin, and enabled plugin entries to `openclaw.json` via Python (required because `openclaw config set` validates the full schema after each write and rejects partial provider objects)
 3. Validates the OpenClaw config
 
-`run-setup.sh` is the host-side wrapper that handles SSH config generation, optional workspace restore, linked local plugin install, configuration, and gateway start.
+`run-setup.sh` is the host-side wrapper that handles SSH config generation, optional workspace restore, linked local plugin install, configuration, optional UiPath LLM proxy startup, and gateway start.
 
 #### Option A — run-setup.sh (recommended, scriptable from host)
 
@@ -127,10 +127,11 @@ This script:
 1. Generates an SSH config for the sandbox via `openshell sandbox ssh-config`
 2. Uploads the current `configure-openclaw.sh` from the repo into the sandbox (so you can iterate on it without rebuilding the Docker image)
 3. Prompts to restore a workspace backup if one exists (unless `--no-restore` or `--from-backup` is passed)
-4. Uploads `plugins/zenquotes-random-quote` into the OpenClaw workspace
-5. Installs ZenQuotes with `openclaw plugins install --force -l` so OpenClaw owns the linked local plugin registration
-6. SSHes into the sandbox and runs the config script with all required env vars
-7. Starts the openclaw gateway
+4. Runs `configure-openclaw.sh` once with local plugins disabled so the base config validates
+5. Uploads and installs local plugins from `plugins/` into the OpenClaw workspace
+6. Runs `configure-openclaw.sh` again with local plugins enabled
+7. Ensures `/sandbox/.openclaw/telegram` is a real writable directory for Telegram poll state
+8. Starts the openclaw gateway
 
 `openshell sandbox ssh-config` outputs an SSH `Host` block with a `ProxyCommand` that routes traffic through the openshell runtime. The host alias is always `openshell-<sandbox-name>`.
 
@@ -148,21 +149,114 @@ export OLLAMA_MODEL="qwen3.5:9b"
 bash /usr/local/bin/configure-openclaw
 ```
 
-> **Note:** The interactive path does not upload or install local plugins. Use `run-setup.sh` when you want the ZenQuotes plugin installed and enabled.
+> **Note:** The interactive path does not upload or install local plugins. Use `run-setup.sh` when you want the UiPath Python tools wrapper installed and enabled.
 
-#### Custom Plugin Example
+#### UiPath Python Tools Wrapper
 
-This repo includes a minimal local OpenClaw tool plugin at `plugins/zenquotes-random-quote`. It registers `zenquotes_random_quote`, which fetches a random quote from `https://zenquotes.io/api/random`.
+This repo includes a generic OpenClaw TypeScript wrapper at `plugins/uipath-python-tools`. OpenClaw still gets normal tool registrations from the TypeScript plugin contract, but each tool call is forwarded to a host-side Python server at `scripts/uipath_python_tool_server.py`.
 
-`run-setup.sh` uploads the local plugin folder into the sandbox workspace and installs it with OpenClaw's linked local plugin flow:
+That split keeps UiPath SDK auth on the host, where `uip login` and `~/.uipath/.auth` already work, instead of copying credentials into the sandbox.
+
+The starter tool registered through this generic wrapper is `zenquotes_random_quote`; its implementation lives in `python_tools/zenquotes.py`. This repo also includes `uipath_search_emails`, which reads recent Outlook email summaries and structured sender/recipient metadata through the host UiPath Integration Service connection, `uipath_find_calendar_availability`, which finds common Outlook meeting times for `@uipath.com` attendees with Pacific Time defaults, `uipath_invoke_email_flow`, which can invoke a deployed `NemoEmailAccess` Flow process when `UIPATH_EMAIL_FLOW_PROCESS_KEY` is configured, and the `nemoclaw_*` query tools used by the Maestro wrapper handoff.
+
+#### NemoClaw Maestro Wrapper
+
+`NemoClawMaestroWrapperSolution/` is a separate Flow solution with two Flow tasks:
+
+1. `NemoClawMaestroWrapper` - manual kickoff Flow. It opens an async NemoClaw query through the local bridge.
+2. `NemoClawCallbackReceiver` - Integration Service HTTP Webhook-triggered Flow. It receives the final callback payload and exposes normalized outputs for the upstream orchestration.
+
+Kickoff path:
+
+- Public bridge endpoint: `POST ${NEMOCLAW_PUBLIC_BRIDGE_URL}/queries`
+- Local bridge: `scripts/nemoclaw_query_bridge.py` on `NEMOCLAW_BRIDGE_PORT` (`4116` by default)
+- Durable session store: Data Fabric entity from `NEMOCLAW_QUERY_ENTITY_ID`
+- Agent handoff: the bridge calls `openclaw agent --channel telegram --deliver` in the OpenShell sandbox so NemoClaw writes the first user-facing Telegram message
+- OpenClaw tools: `nemoclaw_get_query`, `nemoclaw_update_query`, `nemoclaw_close_query`
+
+If a later Telegram reply does not include the query id, NemoClaw should call `nemoclaw_get_query` with `active=true` and the visible `case_id`. The bridge treats `query_id` as the canonical handle and `case_id` as the safest fallback; chat-only lookup can be ambiguous when multiple cases are open in parallel, so the bridge returns a conflict instead of silently choosing the newest active query. Do not reuse a `correlation_id` across distinct cases unless the upstream workflow explicitly wants those cases grouped.
+
+Callback path:
+
+- Integration Service connection: `uipath-http-webhook` / `NemoClawMaestroWrapper`
+- Callback Flow trigger: `NemoClaw result webhook`
+- Trigger output fields: `request_body`, `request_headers`
+- Receiver outputs: `query_id`, `case_id`, `correlation_id`, `status`, `summary`, `resolution_data`, `callback_event`
+
+Kickoff Flow input variables:
+
+- `query` - request for NemoClaw to resolve
+- `case_id` - upstream case id
+- `correlation_id` - correlation id for the handoff
+- `api_key` - bridge API key, sent as `x-nemoclaw-key`
+- `details` - structured request context
+- `callback_url` - the published HTTP Webhook trigger URL for `NemoClawCallbackReceiver`
+- `telegram_chat_id` - optional chat override
+- `result_schema` - optional desired result shape
+
+Start the bridge locally before invoking the Flow:
+
 ```bash
-openclaw plugins install --force -l /sandbox/.openclaw/workspace/openclaw-plugins/zenquotes-random-quote
+screen -dmS nemoclaw-query-bridge bash -lc \
+  "cd /Users/kevin.bernstein/Documents/localcodeprojects/nemoclaw-playground && set -a && source .env && set +a && exec python3 scripts/nemoclaw_query_bridge.py --host 0.0.0.0 --port 4116"
+curl -fsS http://127.0.0.1:4116/health
 ```
 
-The sandbox policy includes a narrow `zenquotes` rule for `GET /api/random`. After setup, verify the plugin from the host with:
+Expose that port through ngrok, then set `NEMOCLAW_PUBLIC_BRIDGE_URL` in `.env` to the public URL. The bridge stores query status in Data Fabric, asks NemoClaw to start a friendly Telegram conversation with the configured user, and invokes `callback_url` when `nemoclaw_close_query` closes the query. The `callback_url` should be copied from the published/activated HTTP Webhook trigger in UiPath, not from the local bridge.
+
+Sample kickoff payload:
+
+```json
+{
+  "query": "Work with me over Telegram to collect the missing renewal context, then close this query with a concise final summary and structured fields.",
+  "case_id": "CASE-10042",
+  "correlation_id": "maestro-CASE-10042-20260511T234500Z",
+  "api_key": "<NEMOCLAW_BRIDGE_API_KEY>",
+  "details": {
+    "source": "maestro",
+    "request_type": "customer_followup",
+    "customer": {
+      "name": "Acme Corp",
+      "email": "buyer@example.com"
+    },
+    "required_fields": [
+      "business_outcome",
+      "next_step",
+      "owner",
+      "due_date"
+    ]
+  },
+  "callback_url": "https://staging.uipath.com/.../elements_/v1/webhooks/events/<published-http-webhook-token>",
+  "telegram_chat_id": "8408753836",
+  "result_schema": {
+    "summary": "string",
+    "resolution_data": {
+      "business_outcome": "string",
+      "next_step": "string",
+      "owner": "string",
+      "due_date": "string"
+    }
+  }
+}
+```
+
+To add another Python-backed tool:
+
+1. Add a Python handler that accepts `(arguments, context)` and returns either a string or an OpenClaw-style `{ "content": [...] }` result.
+2. Add a tool entry to `plugins/uipath-python-tools/tools.json` with `name`, `description`, `parameters`, and `handler` (`module:function`).
+3. Add the tool name to `plugins/uipath-python-tools/openclaw.plugin.json` under `contracts.tools`.
+4. Re-run setup:
+
+```bash
+bash run-setup.sh --regenerate-ssh --no-restore
+```
+
+The sandbox policy allows the OpenClaw Node plugin to call the host Python tool server at `host.openshell.internal:4115`. After setup, verify the wrapper from the host with:
+
 ```bash
 openshell sandbox ssh-config $SANDBOX_NAME > /tmp/os-ssh-${SANDBOX_NAME}.conf
-ssh -F /tmp/os-ssh-${SANDBOX_NAME}.conf openshell-$SANDBOX_NAME "openclaw plugins inspect zenquotes"
+ssh -F /tmp/os-ssh-${SANDBOX_NAME}.conf openshell-$SANDBOX_NAME "openclaw plugins inspect uipath-python-tools"
+curl -fsS http://127.0.0.1:4115/tools
 ```
 
 #### Verify setup completed
@@ -188,7 +282,7 @@ source .env
 openshell policy set $SANDBOX_NAME --policy policies/sandbox-policy.yaml --wait
 ```
 
-> **Critical:** Do NOT use `openshell term` to approve Telegram connections. It creates an `access: full` rule that overrides the `tls: terminate` setting and breaks TLS. If you already did, re-apply the policy file immediately.
+> **Critical:** Do NOT use `openshell term` to approve Telegram connections. It creates an `access: full` rule that overrides the Telegram `protocol: rest` endpoint and breaks TLS for Node. If you already did, re-apply the policy file immediately.
 
 ## Testing
 
@@ -213,7 +307,7 @@ The agent response should cite sources, not use shell/exec tool calls.
 **4. Random quote tool — ask "fetch a random ZenQuotes quote"**
 
 Expected: agent calls the `zenquotes_random_quote` tool and returns a quote plus author.
-Verify via `openshell logs --tail` — you should see an allowed `GET` request to `zenquotes.io:443` for `/api/random`.
+Verify via `openshell logs --tail` — you should see an allowed request from the sandbox to `host.openshell.internal:4115`; the Python server then calls ZenQuotes from the host.
 
 ## Logs
 
@@ -231,7 +325,7 @@ Key patterns to look for:
 - `L7_REQUEST ... api.telegram.org ... /bot.../getUpdates` — gateway is polling (healthy)
 - `L7_REQUEST ... host.openshell.internal:8888 ... /search` — SearXNG being called
 - `FORWARD blocked` — a connection was denied by policy (shows reason and destination)
-- `TLS` errors — usually means wrong policy mode (`access: full` instead of `tls: terminate`)
+- `TLS` errors — usually means wrong policy mode (`access: full` on Telegram instead of the repo’s `protocol: rest` + `tls: skip` rule)
 
 Useful variants:
 ```bash
@@ -254,6 +348,36 @@ Useful for diagnosing:
 - Gateway startup failures (bad config, missing token)
 - Channel errors (`deleteWebhook` failures, auth errors from Telegram)
 - Config hot-reload events
+
+### Telegram poll offset / DM replay on restart
+
+If the bot **immediately sends the same answer again** each time you start the openclaw gateway, the usual cause is that **Telegram’s last `update_id` was not persisted**. OpenClaw writes that state under `/sandbox/.openclaw/telegram`, so that path must be a real writable directory listed in `policies/sandbox-policy.yaml`.
+
+`run-setup.sh` now tries to create that directory automatically (via SSH, or via `kubectl` through the `openshell-cluster-openshell` container if the sandbox user cannot repair the path). Re-run:
+
+```bash
+source .env && bash run-setup.sh --regenerate-ssh --no-restore
+```
+
+If the sandbox fails before SSH is ready and the pod log says `read_write path '/sandbox/.openclaw/telegram' is a symlink`, remove that symlink from the PVC and replace it with a real directory. If you still see `failed to persist update offset: EACCES` in `/tmp/gateway.log`, confirm `/sandbox/.openclaw/telegram` is a writable directory, not a symlink.
+
+### Telegram: many identical replies when you did not send anything new
+
+That pattern is usually **not** random TLS noise; it is one of these:
+
+1. **`streaming.mode` still `partial` (default)** — Telegram shows a live preview plus edits/final sends, which can look like a burst of duplicate bubbles. This repo’s `configure-openclaw.sh` sets **`channels.telegram.streaming: { "mode": "off" }`** by default (`TELEGRAM_STREAMING=off` in `.env`). Re-run `bash run-setup.sh --regenerate-ssh --no-restore`, then confirm inside the sandbox:  
+   `python3 -c 'import json;print(json.load(open("/sandbox/.openclaw/openclaw.json"))["channels"]["telegram"].get("streaming"))'`  
+   You should see `{'mode': 'off'}` (or equivalent). If `streaming` is missing, the client may still be on defaults.
+
+2. **Poll offset not persisted** — same as the section above: without a writable `/sandbox/.openclaw/telegram` directory, the gateway can **re-handle old `getUpdates` rows** and answer them again.
+
+3. **A turn failed before the watermark advanced** — OpenClaw only commits the long-poll cursor after a successful dispatch; if the agent or Telegram send errors mid-turn, the same update can stay **retryable** (see [Telegram channel docs](https://docs.openclaw.ai/channels/telegram)). Check `/tmp/gateway.log` for errors in the same second as the burst of `sendMessage` calls.
+
+4. **Agent-level `message.send` loop** — the model can repeatedly call OpenClaw's outbound `message` tool. The session JSONL will show many assistant `toolCall` rows with `name: "message"` and `arguments.action: "send"`, followed by increasing Telegram `messageId` values. Clearing or archiving the affected session is the simplest reset.
+
+5. **More than one gateway** — two processes polling the same bot token can duplicate work. Inside the sandbox: `ps -ef | grep "[o]penclaw-gateway"` should show **one** long-running gateway after startup.
+
+6. **Stuck session** — rare, but if a session file is wedged, stop the gateway, clear `*.lock` under `/sandbox/.openclaw-data/agents/main/sessions/` (see `CLAUDE.md`), optionally archive that chat’s session files, then start the gateway again.
 
 ### SearXNG log
 
@@ -302,11 +426,13 @@ The sandbox is the isolated container where openclaw runs. It persists across ga
 | When | Command |
 |---|---|
 | Initial setup | `openshell sandbox create --name "$SANDBOX_NAME" --from ./Dockerfile --policy ./policies/sandbox-policy.yaml --keep -- exit` |
-| Inspect | `openshell sandbox list` / `openshell sandbox status $SANDBOX_NAME` |
+| Inspect | `openshell sandbox list` / `openshell sandbox get $SANDBOX_NAME` |
 | Interactive shell | `openshell sandbox connect $SANDBOX_NAME` |
 | Non-interactive SSH | `openshell sandbox ssh-config $SANDBOX_NAME > /tmp/os-ssh-${SANDBOX_NAME}.conf && ssh -F /tmp/os-ssh-${SANDBOX_NAME}.conf openshell-$SANDBOX_NAME '<cmd>'` |
 | Re-apply network policy | `openshell policy set $SANDBOX_NAME --policy policies/sandbox-policy.yaml --wait` |
 | Delete and recreate from scratch | `openshell sandbox delete $SANDBOX_NAME` then recreate |
+
+If **`run-setup.sh`** fails with **`sandbox is not ready`** (often right after `openshell gateway start` or a pod restart), the control plane has not finished attaching SSH to the sandbox yet. **`run-setup.sh` waits and retries SSH automatically**; you can tune `SANDBOX_READY_ATTEMPTS` / `SANDBOX_READY_DELAY_SEC`, or run `openshell sandbox list` / `openshell sandbox get $SANDBOX_NAME` and retry when phase is ready.
 
 > **Filesystem and process policies** are locked at creation time. Only network policies can be hot-reloaded via `openshell policy set`.
 
@@ -411,9 +537,32 @@ openshell sandbox create --name "$SANDBOX_NAME" --from ./Dockerfile --policy ./p
 bash run-setup.sh --regenerate-ssh --from-backup
 ```
 
-### Changing the Ollama model
+### Changing the model provider
 
-Edit `.env` to update `OLLAMA_MODEL`, then reconfigure inside the sandbox:
+For local Ollama, set `MODEL_PROVIDER=ollama` and update `OLLAMA_MODEL`.
+
+For UiPath LLM Gateway, first make sure the host is authenticated:
+```bash
+uip login status
+```
+
+Then set:
+```bash
+MODEL_PROVIDER=uipath
+UIPATH_LLM_MODEL=anthropic.claude-sonnet-4-5-20250929-v1:0
+UIPATH_LLM_PROXY_PORT=4114
+UIPATH_LLM_PROXY_URL=http://host.openshell.internal:4114/v1
+PYTHON_TOOLS_ENABLED=1
+UIPATH_PYTHON_TOOLS_PORT=4115
+UIPATH_PYTHON_TOOLS_URL=http://host.openshell.internal:4115
+```
+
+`run-setup.sh` starts `scripts/uipath_llm_proxy.py` and `scripts/uipath_python_tool_server.py` on the host, then configures OpenClaw to use the LLM proxy as an OpenAI-compatible provider and the Python tools wrapper as a local plugin:
+```bash
+bash run-setup.sh --regenerate-ssh --no-restore
+```
+
+To change only an Ollama model manually, edit `.env` to update `OLLAMA_MODEL`, then reconfigure inside the sandbox:
 ```bash
 source .env
 openshell sandbox ssh-config $SANDBOX_NAME > /tmp/os-ssh-${SANDBOX_NAME}.conf

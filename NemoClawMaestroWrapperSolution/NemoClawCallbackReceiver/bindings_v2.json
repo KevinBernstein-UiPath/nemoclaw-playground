@@ -1,0 +1,48 @@
+{
+  "version": "2.0",
+  "resources": [
+    {
+      "resource": "Connection",
+      "key": "4d7f7241-e0dd-4a3b-91cb-771926f7acd2",
+      "id": "Connection4d7f7241-e0dd-4a3b-91cb-771926f7acd2",
+      "value": {
+        "ConnectionId": {
+          "defaultValue": "4d7f7241-e0dd-4a3b-91cb-771926f7acd2",
+          "isExpression": false,
+          "displayName": "uipath-http-webhook connection"
+        }
+      },
+      "metadata": {
+        "ActivityName": "NemoClaw result webhook",
+        "BindingsVersion": "2.2",
+        "DisplayLabel": "uipath-http-webhook connection",
+        "UseConnectionService": "true",
+        "Connector": "uipath-http-webhook"
+      }
+    },
+    {
+      "resource": "EventTrigger",
+      "key": "4d7f7241-e0dd-4a3b-91cb-771926f7acd2",
+      "id": "EventTrigger4d7f7241-e0dd-4a3b-91cb-771926f7acd2",
+      "value": {
+        "ConnectionId": {
+          "defaultValue": "4d7f7241-e0dd-4a3b-91cb-771926f7acd2",
+          "isExpression": false
+        },
+        "EntryPointUniqueId": {
+          "defaultValue": "9064a706-770a-4ae2-a855-637909314e2a",
+          "isExpression": false
+        }
+      },
+      "metadata": {
+        "UseConnectionService": "true",
+        "Connector": "uipath-http-webhook",
+        "ActivityName": "NemoClaw result webhook",
+        "BindingsVersion": "2.2",
+        "ObjectName": "HTTP_WEBHOOK",
+        "Operation": "GENERIC",
+        "FilterExpression": ""
+      }
+    }
+  ]
+}

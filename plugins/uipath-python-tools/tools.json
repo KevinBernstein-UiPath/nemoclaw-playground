@@ -1,0 +1,298 @@
+{
+  "tools": [
+    {
+      "name": "zenquotes_random_quote",
+      "description": "Fetch a random quote from ZenQuotes and return the quote with its author.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "handler": "python_tools.zenquotes:random_quote"
+    },
+    {
+      "name": "uipath_search_emails",
+      "description": "Search recent Outlook emails through the host UiPath Integration Service connection. Returns structured sender, recipient, delivery, classification, and message-id metadata. Read-only unless mark_as_read is explicitly true.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Optional local search text matched against subject, sender, preview, and included body."
+          },
+          "filter": {
+            "type": "string",
+            "description": "Optional raw Outlook OData filter passed to the UiPath List Emails activity."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Maximum number of emails to return."
+          },
+          "max_fetch": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Maximum number of recent emails to fetch before applying local query filtering."
+          },
+          "folder_id": {
+            "type": "string",
+            "description": "Outlook folder id. Defaults to inbox."
+          },
+          "unread_only": {
+            "type": "boolean",
+            "description": "Only return unread emails."
+          },
+          "with_attachments_only": {
+            "type": "boolean",
+            "description": "Only return emails that have attachments."
+          },
+          "include_subfolders": {
+            "type": "boolean",
+            "description": "Include subfolders under the selected folder."
+          },
+          "include_body": {
+            "type": "boolean",
+            "description": "Include up to 4000 characters of body content."
+          },
+          "mark_as_read": {
+            "type": "boolean",
+            "description": "Mark returned emails as read. Defaults to false."
+          },
+          "importance": {
+            "type": "string",
+            "enum": ["any", "high", "medium", "low"],
+            "description": "Importance filter."
+          },
+          "connection_id": {
+            "type": "string",
+            "description": "Optional UiPath Outlook 365 Integration Service connection id override."
+          }
+        }
+      },
+      "handler": "python_tools.uipath_email:search_emails"
+    },
+    {
+      "name": "uipath_invoke_email_flow",
+      "description": "Invoke the NemoEmailAccess UiPath Flow process when a runnable Flow release key is configured.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "process_key": {
+            "type": "string",
+            "description": "UiPath Flow process key. Defaults to UIPATH_EMAIL_FLOW_PROCESS_KEY."
+          },
+          "release_key": {
+            "type": "string",
+            "description": "Optional release key from uip flow process list."
+          },
+          "folder_key": {
+            "type": "string",
+            "description": "Orchestrator folder key. Defaults to UIPATH_EMAIL_FLOW_FOLDER_KEY or the personal workspace folder."
+          },
+          "inputs": {
+            "type": "object",
+            "description": "Flow input arguments."
+          }
+        }
+      },
+      "handler": "python_tools.uipath_email:invoke_email_flow"
+    },
+    {
+      "name": "uipath_find_calendar_availability",
+      "description": "Find common Outlook meeting times for required @uipath.com attendees. Defaults to Pacific Time and translates requested date, range, time, and timezone into Outlook availability constraints.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "attendees": {
+            "description": "Required attendee emails or text containing emails. Only addresses ending in @uipath.com are used.",
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "date": {
+            "type": "string",
+            "description": "Optional date such as 2026-05-12, tomorrow, next Tuesday, or May 12. Uses the default workday if no time is provided."
+          },
+          "range": {
+            "type": "string",
+            "description": "Optional natural range such as tomorrow afternoon, next week, May 12-14, or Friday 1-4pm."
+          },
+          "start": {
+            "type": "string",
+            "description": "Optional explicit start datetime. Interpreted in timezone if no offset is present."
+          },
+          "end": {
+            "type": "string",
+            "description": "Optional explicit end datetime. Interpreted in timezone if no offset is present."
+          },
+          "time": {
+            "type": "string",
+            "description": "Optional time or time range such as 2pm, 1-3pm, morning, afternoon, or evening."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "Timezone for interpreting and displaying the request. Defaults to PST/Pacific Time. Supports PST/PT, CT, ET, UTC, or IANA names."
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 480,
+            "description": "Meeting duration in minutes. Defaults to 30."
+          },
+          "minimum_attendee_percentage": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Required attendee availability percentage. Defaults to 100 for a true common slot."
+          },
+          "max_suggestions": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Maximum candidate slots to return. Defaults to 5."
+          }
+        },
+        "required": ["attendees"]
+      },
+      "handler": "python_tools.uipath_calendar:find_meeting_times"
+    },
+    {
+      "name": "nemoclaw_get_query",
+      "description": "Fetch a NemoClaw Maestro query by query_id, correlation_id, case_id, or active Telegram context. Use query_id whenever available. Use active=true with the visible case_id when the user replies to a handoff without repeating the query id; chat-only lookup can be ambiguous when multiple cases are open.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query_id": {
+            "type": "string",
+            "description": "The NemoClaw query id from the Telegram handoff."
+          },
+          "correlation_id": {
+            "type": "string",
+            "description": "The Maestro correlation id for the query. Do not infer the current case number from correlation_id when case_id is available."
+          },
+          "case_id": {
+            "type": "string",
+            "description": "The upstream case id, such as CASE-10042. When active=true, this is the preferred way to recover the right active query."
+          },
+          "telegram_chat_id": {
+            "type": "string",
+            "description": "Optional Telegram chat id override. Defaults to the configured NemoClaw Telegram chat."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "When true, fetch an active query, preferably narrowed by case_id. If multiple chat-only queries are open, the bridge returns an ambiguity error."
+          }
+        }
+      },
+      "handler": "python_tools.nemoclaw_query:get_query"
+    },
+    {
+      "name": "nemoclaw_update_query",
+      "description": "Record intermediate progress, clarifying questions, or human guidance for an active NemoClaw Maestro query. Use this while gathering context over Telegram.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query_id": {
+            "type": "string",
+            "description": "The NemoClaw query id to update."
+          },
+          "status": {
+            "type": "string",
+            "description": "Optional current status such as pending_human, in_progress, waiting_on_user, or ready_to_close."
+          },
+          "event_type": {
+            "type": "string",
+            "description": "Short event type such as note, clarifying_question, user_guidance, or agent_update."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable progress note."
+          },
+          "payload": {
+            "type": "object",
+            "description": "Optional structured event payload."
+          }
+        },
+        "required": ["query_id"]
+      },
+      "handler": "python_tools.nemoclaw_query:update_query"
+    },
+    {
+      "name": "nemoclaw_close_query",
+      "description": "Mark a NemoClaw Maestro query completed, failed, or cancelled and return the final payload to the Maestro callback when configured. Use this only after you have enough information to complete the requested handoff.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query_id": {
+            "type": "string",
+            "description": "The NemoClaw query id to close."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["completed", "failed", "cancelled"],
+            "description": "Final query status. Defaults to completed."
+          },
+          "summary": {
+            "type": "string",
+            "description": "Concise summary of the completed result."
+          },
+          "answer": {
+            "type": "string",
+            "description": "User-facing final answer or result text."
+          },
+          "resolution_data": {
+            "description": "Structured final result for Maestro.",
+            "oneOf": [
+              {"type": "object"},
+              {"type": "array"},
+              {"type": "string"}
+            ]
+          },
+          "structured_result": {
+            "description": "Alternate structured result payload.",
+            "oneOf": [
+              {"type": "object"},
+              {"type": "array"},
+              {"type": "string"}
+            ]
+          },
+          "transcript_summary": {
+            "type": "string",
+            "description": "Short summary of the Telegram/human interaction."
+          },
+          "confidence": {
+            "type": "string",
+            "description": "Optional confidence label or score."
+          },
+          "error": {
+            "type": "string",
+            "description": "Error text when status is failed or cancelled."
+          },
+          "followups": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Remaining suggested follow-up actions, if any."
+          }
+        },
+        "required": ["query_id"]
+      },
+      "handler": "python_tools.nemoclaw_query:close_query"
+    }
+  ]
+}
